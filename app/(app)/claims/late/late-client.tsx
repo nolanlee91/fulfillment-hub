@@ -33,7 +33,7 @@ interface ClaimRow {
     filingDeadline: string | null;
     expired: boolean;
     businessDaysUntilDeadline: number | null;
-    measuredFrom: "attempt" | "delivered" | null;
+    measuredFrom: "attempt" | "unverified" | null;
     measuredDate: string | null;
   };
 }
@@ -301,13 +301,13 @@ export default function LateClaimsClient() {
                       <td className="px-3 py-3 text-sm text-center">{o.guaranteedDeliveryDate}</td>
                       <td className="px-3 py-3 text-sm text-center">
                         <div>{o.claim.measuredDate}</div>
-                        {o.claim.measuredFrom === "delivered" ? (
-                          // Không có dữ liệu lần giao đầu → đang tạm đo bằng ngày
-                          // hàng được nhận, có thể trễ oan nếu khách lấy muộn.
+                        {o.claim.measuredFrom === "unverified" ? (
+                          // Thiếu dữ liệu lần giao đầu → ngày đang hiện có thể là
+                          // lần giao LẠI, không phải lần đầu. Dễ tính trễ oan.
                           <div
                             className="text-[11px] font-bold"
                             style={{ color: "var(--color-orange, #ea580c)" }}
-                            title="Thiếu dữ liệu lần giao đầu tiên — đang tạm đo bằng ngày hàng được nhận. Soi lịch sử tracking trước khi nộp."
+                            title="Thiếu dữ liệu lần giao đầu tiên — ngày này có thể là lần giao lại. Phải soi lịch sử tracking tay trước khi nộp."
                           >
                             chưa xác minh
                           </div>

@@ -12,6 +12,21 @@
 /** Chỉ dịch vụ này mới có bảo đảm giao đúng hạn — Regular không có. */
 export const GUARANTEED_SERVICE = "Expedited Parcels";
 
+/**
+ * File APT cũ nhất còn trên SFTP lúc dựng tính năng (backfill 2026-09-15).
+ *
+ * Đơn có ngày cam kết TRƯỚC mốc này: các event giao sớm nằm trong file đã bị xoá,
+ * nên `first_attempt_date` bắt được KHÔNG phải lần giao đầu thật — chỉ là lần sớm
+ * nhất còn sót, có thể là lần giao lại sau nhiều tuần.
+ *
+ * Ca thật FittZvHAm8: giao vào community mailbox 25/08 (đúng hẹn), tới 11/09 mới
+ * có event giao lại. Dữ liệu còn lại chỉ thấy 11/09 → tính trễ 17 ngày, sai hoàn
+ * toàn. Có `first_attempt_date` KHÔNG đồng nghĩa đã xác minh được.
+ *
+ * Đơn từ mốc này trở đi được cron ghi nhận liên tục nên dữ liệu đủ.
+ */
+export const ATTEMPT_DATA_FROM = "2026-08-30";
+
 export const CLAIM_WINDOW_BUSINESS_DAYS = 30;
 
 /**
@@ -105,12 +120,12 @@ export interface ClaimAssessment {
   businessDaysUntilDeadline: number | null;
   /**
    * Mốc đã dùng để đo trễ:
-   *   "attempt"   — ngày carrier mang hàng tới. ĐÚNG, nộp claim được.
-   *   "delivered" — không có dữ liệu lần giao đầu, phải tạm lấy ngày hàng được
-   *                 nhận. CÓ THỂ TRỄ OAN nếu khách ra bưu cục lấy muộn → phải
-   *                 tự kiểm tra lịch sử tracking trước khi nộp.
+   *   "attempt"    — ngày carrier mang hàng tới, dữ liệu đầy đủ. Nộp claim được.
+   *   "unverified" — thiếu dữ liệu lần giao đầu (không có, hoặc đơn có từ trước
+   *                  ATTEMPT_DATA_FROM nên event sớm đã mất). CÓ THỂ TRỄ OAN →
+   *                  phải soi lịch sử tracking tay trước khi nộp.
    */
-  measuredFrom: "attempt" | "delivered" | null;
+  measuredFrom: "attempt" | "unverified" | null;
   /** Ngày dùng làm mốc đo (theo measuredFrom). */
   measuredDate: string | null;
 }
@@ -155,7 +170,11 @@ export function assessClaim(
 
   // Đo tới LẦN GIAO ĐẦU TIÊN, không phải lúc hàng được nhận. Carrier để giấy báo
   // đúng hẹn rồi khách 5 ngày sau mới ra bưu cục lấy → carrier KHÔNG trễ.
-  const measuredFrom = o.firstAttemptDate ? "attempt" : "delivered";
+  //
+  // Có firstAttemptDate vẫn chưa đủ: đơn cam kết trước ATTEMPT_DATA_FROM thì event
+  // giao sớm đã mất, ngày bắt được có thể là lần giao LẠI (xem ATTEMPT_DATA_FROM).
+  const measuredFrom =
+    o.firstAttemptDate && guaranteed >= ATTEMPT_DATA_FROM ? "attempt" : "unverified";
   const measuredDate = o.firstAttemptDate ?? deliveredDate;
   const daysLate = daysBetween(guaranteed, measuredDate);
 
