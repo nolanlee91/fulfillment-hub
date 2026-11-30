@@ -9,7 +9,7 @@ import { syncTrackingBatch } from "@/lib/sync/write-back";
  * Mua label qua KDE Core (30/11/2026, chủ dự án).
  *
  * Thay cho tải file ClickShip / EST rồi upload tay: gửi đơn của batch sang KDE Core (app vận hành KDExpress), KDE Core
- * hỏi giá Canada Post hợp đồng + các hãng của Freightcom, chọn giá thấp nhất (đơn COD: chỉ Canada Post), mua label,
+ * hỏi giá Canada Post hợp đồng + các hãng của Freightcom, chọn giá thấp nhất (đơn COD: luôn Canada Post Expedited, giá gồm phí COD), mua label,
  * trả số tracking + một file PDF 4×6 đã sắp theo Kho → Mặt hàng → Số lượng → Mã đơn. Canada Post transmit lúc 7 giờ tối.
  *
  * Bật khi đặt đủ 2 biến môi trường (Railway):
@@ -186,6 +186,8 @@ export type KdeOrderStatus = {
   trackingUrl: string | null;
   error: string | null;
   transmitted: boolean;
+  cod?: number | null;
+  codFeeIncluded?: boolean | null;
 };
 export type KdeBatchStatus = { enabled?: boolean; batch: string; total: number; pending: number; booked: number; quoted: number; failed: number; voided: number; bookedCad: number; quotedCad: number; orders: KdeOrderStatus[] };
 

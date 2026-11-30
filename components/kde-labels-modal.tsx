@@ -19,6 +19,8 @@ type OrderStatus = {
   trackingNumber: string | null;
   error: string | null;
   transmitted: boolean;
+  cod?: number | null;
+  codFeeIncluded?: boolean | null;
 };
 type Status = { enabled?: boolean; total: number; pending: number; booked: number; quoted: number; failed: number; voided: number; bookedCad: number; quotedCad: number; orders: OrderStatus[] };
 
@@ -137,7 +139,7 @@ export function KdeLabelsModal({ batchId, onClose, onChanged }: { batchId: strin
             <div>
               <h3 className="font-bold text-base">Mua label qua KDE Core · {batchId}</h3>
               <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                Mỗi đơn chọn hãng rẻ nhất (Canada Post hợp đồng hoặc hãng khác). Đơn COD chỉ đi Canada Post. Label 4×6, đã sắp theo kho → mặt hàng → số lượng. Huỷ được tới 7 giờ tối (giờ Vancouver).
+                Mỗi đơn chọn hãng rẻ nhất (Canada Post hợp đồng hoặc hãng khác). Đơn COD luôn đi Canada Post Expedited, giá đã gồm phí COD. Label 4×6, đã sắp theo kho → mặt hàng → số lượng. Huỷ được tới 7 giờ tối (giờ Vancouver).
               </p>
             </div>
             <Button variant="secondary" onClick={onClose} disabled={!!busy}>Đóng</Button>
@@ -207,9 +209,12 @@ export function KdeLabelsModal({ batchId, onClose, onChanged }: { batchId: strin
                         <td className="py-1.5 pr-2 font-mono text-xs">{o.orderRef}</td>
                         <td className="py-1.5 pr-2" style={{ color: o.state === "failed" ? "var(--color-danger)" : o.state === "booked" ? "var(--color-success)" : undefined }}>{STATE_LABEL[o.state]}{o.transmitted ? " · đã chốt" : ""}</td>
                         <td className="py-1.5 pr-2">{o.carrier ? `${o.carrier}${o.service ? ` · ${o.service}` : ""}` : "—"}{o.transitDays != null ? <span className="text-xs" style={{ color: "var(--text-muted)" }}> ({o.transitDays} ngày)</span> : null}</td>
-                        <td className="py-1.5 pr-2 text-right font-mono">{money(o.costCad)}</td>
+                        <td className="py-1.5 pr-2 text-right font-mono">
+                          {money(o.costCad)}
+                          {o.cod ? <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>COD {money(o.cod)}{o.state === "quoted" && o.codFeeIncluded ? " · gồm phí COD" : ""}</div> : null}
+                        </td>
                         <td className="py-1.5 pr-2 font-mono text-xs">{o.trackingNumber ?? "—"}</td>
-                        <td className="py-1.5 text-xs" style={{ color: "var(--color-danger)", maxWidth: 260 }}>{o.state === "failed" || o.state === "queued" ? o.error : null}</td>
+                        <td className="py-1.5 text-xs" style={{ color: "var(--color-danger)", maxWidth: 260 }}>{o.state === "failed" || o.state === "queued" || o.state === "quoted" ? o.error : null}</td>
                       </tr>
                     ))}
                   </tbody>
