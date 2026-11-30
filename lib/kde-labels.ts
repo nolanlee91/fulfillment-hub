@@ -16,6 +16,7 @@ import { syncTrackingBatch } from "@/lib/sync/write-back";
  *   KDE_CORE_URL                     vd. https://kdexpress.ca (không có / ở cuối)
  *   KDE_CORE_FULFILLMENT_TOKEN       cùng giá trị FULFILLMENT_INTERNAL_TOKEN bên KDE Core (≥ 24 ký tự)
  * Chưa đặt → nút không hiện, app chạy y như cũ (file ClickShip / EST vẫn dùng được, kể cả khi đã bật).
+ * Thêm công tắc bên KDE Core (chỉ admin KDE Core): tắt → nút ẩn, KDE Core không nhận mua label mới; label đã mua vẫn tải / huỷ được.
  *
  * Đơn có label (KDE Core báo đã mua) → LABEL_CREATED + tracking, trừ tồn kho, ghi tracking về sheet khách —
  * đúng như bước Import tracking file label hiện nay. Đơn KDE Core mua lỗi → ERROR (ghi chú chung, lý do chi tiết
@@ -29,6 +30,21 @@ const SENDABLE = ["EXPORTED", "ERROR", "ERROR_UPDATED"] as const;
 
 export function kdeLabelsEnabled(): boolean {
   return !!kdeBase() && (process.env.KDE_CORE_FULFILLMENT_TOKEN ?? "").trim().length >= 24;
+}
+
+/**
+ * Nút Mua label hiện khi: đã nối KDE Core (biến môi trường) VÀ admin KDE Core đang bật công tắc (Settings → Company & payment).
+ * Hỏi KDE Core tối đa 3 giây; không trả lời được → ẩn nút (an toàn hơn hiện nút rồi lỗi).
+ */
+export async function kdeLabelsAvailable(): Promise<boolean> {
+  if (!kdeLabelsEnabled()) return false;
+  try {
+    const res = await fetch(`${kdeBase()}/api/internal/fulfillment/status`, { headers: { Authorization: `Bearer ${process.env.KDE_CORE_FULFILLMENT_TOKEN!.trim()}` }, cache: "no-store", signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return false;
+    return !!((await res.json()) as { enabled?: boolean }).enabled;
+  } catch {
+    return false;
+  }
 }
 
 const kdeBase = () => (process.env.KDE_CORE_URL ?? "").trim().replace(/\/+$/, "");
@@ -171,7 +187,7 @@ export type KdeOrderStatus = {
   error: string | null;
   transmitted: boolean;
 };
-export type KdeBatchStatus = { batch: string; total: number; pending: number; booked: number; quoted: number; failed: number; voided: number; bookedCad: number; quotedCad: number; orders: KdeOrderStatus[] };
+export type KdeBatchStatus = { enabled?: boolean; batch: string; total: number; pending: number; booked: number; quoted: number; failed: number; voided: number; bookedCad: number; quotedCad: number; orders: KdeOrderStatus[] };
 
 /** Ghi kết quả KDE Core vào đơn: đã mua → LABEL_CREATED (+ trừ kho, ghi sheet); mua lỗi → ERROR. Chạy lại vô hại. */
 export async function applyKdeStatus(batchId: string, status: KdeBatchStatus, username: string) {

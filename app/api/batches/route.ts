@@ -5,7 +5,7 @@ import { eq, inArray, and, sql, desc } from "drizzle-orm";
 import { z } from "zod";
 import { withAuth } from "@/lib/auth/api-guard";
 import { allocateBatch } from "@/lib/inventory/stock-check";
-import { kdeLabelsEnabled } from "@/lib/kde-labels";
+import { kdeLabelsAvailable } from "@/lib/kde-labels";
 
 const CreateBatchSchema = z.object({
   uniqueKeys: z.array(z.string()).min(1),
@@ -69,8 +69,8 @@ export const GET = withAuth(
 
     const data = rows.map((b) => ({ ...b, labeledCount: labeledMap.get(b.id) ?? 0 }));
 
-    // kdeLabels: nút "Mua label (KDE Core)" chỉ hiện khi đã nối KDE Core (lib/kde-labels.ts)
-    return NextResponse.json({ success: true, data, kdeLabels: kdeLabelsEnabled() });
+    // kdeLabels: nút "Mua label (KDE Core)" chỉ hiện khi đã nối KDE Core + admin KDE Core đang bật công tắc (lib/kde-labels.ts)
+    return NextResponse.json({ success: true, data, kdeLabels: await kdeLabelsAvailable() });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(

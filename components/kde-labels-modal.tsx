@@ -20,7 +20,7 @@ type OrderStatus = {
   error: string | null;
   transmitted: boolean;
 };
-type Status = { total: number; pending: number; booked: number; quoted: number; failed: number; voided: number; bookedCad: number; quotedCad: number; orders: OrderStatus[] };
+type Status = { enabled?: boolean; total: number; pending: number; booked: number; quoted: number; failed: number; voided: number; bookedCad: number; quotedCad: number; orders: OrderStatus[] };
 
 const STATE_LABEL: Record<OrderStatus["state"], string> = {
   queued: "Đang chờ",
@@ -149,8 +149,14 @@ export function KdeLabelsModal({ batchId, onClose, onChanged }: { batchId: strin
             </div>
           )}
 
+          {status && status.enabled === false && (
+            <div className="text-sm rounded px-3 py-2 mb-3" style={{ background: "var(--color-danger-bg, #fdecec)", color: "var(--color-danger)" }}>
+              Admin KDE Core đang tắt chức năng mua label. Label đã mua vẫn tải PDF / huỷ được; đơn đang chờ sẽ mua tiếp khi bật lại.
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2 mb-3">
-            <Button variant="secondary" icon="request_quote" onClick={() => send("quote")} disabled={!!busy}>
+            <Button variant="secondary" icon="request_quote" onClick={() => send("quote")} disabled={!!busy || status?.enabled === false}>
               {busy === "quote" ? "Đang gửi..." : "Hỏi giá (không mua)"}
             </Button>
             {confirmBuy ? (
@@ -160,7 +166,7 @@ export function KdeLabelsModal({ batchId, onClose, onChanged }: { batchId: strin
                 <Button variant="secondary" onClick={() => setConfirmBuy(false)} disabled={!!busy}>Thôi</Button>
               </>
             ) : (
-              <Button icon="local_shipping" onClick={() => setConfirmBuy(true)} disabled={!!busy}>Mua label</Button>
+              <Button icon="local_shipping" onClick={() => setConfirmBuy(true)} disabled={!!busy || status?.enabled === false}>Mua label</Button>
             )}
             <Button variant="secondary" icon="picture_as_pdf" onClick={downloadPdf} disabled={!!busy || !status?.booked}>
               {busy === "pdf" ? "Đang tải..." : `Tải PDF (${status?.booked ?? 0})`}
