@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Topbar } from "@/components/topbar";
 import { Card, Button } from "@/components/ui";
+import { KdeLabelsModal } from "@/components/kde-labels-modal";
 
 interface Batch {
   id: string;
@@ -28,6 +29,9 @@ export default function BatchesPage() {
   const [deleteReason, setDeleteReason] = useState("");
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [sortingId, setSortingId] = useState<string | null>(null);
+  // Mua label qua KDE Core (lib/kde-labels.ts): chỉ hiện khi server đã nối KDE Core
+  const [kdeEnabled, setKdeEnabled] = useState(false);
+  const [kdeBatch, setKdeBatch] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const sortTargetRef = useRef<string | null>(null);
 
@@ -35,7 +39,10 @@ export default function BatchesPage() {
     setLoading(true);
     const res = await fetch("/api/batches");
     const data = await res.json();
-    if (data.success) setBatches(data.data);
+    if (data.success) {
+      setBatches(data.data);
+      setKdeEnabled(!!data.kdeLabels);
+    }
     setLoading(false);
   }
 
@@ -322,6 +329,16 @@ export default function BatchesPage() {
                             </Button>
                           ) : (
                             <>
+                              {kdeEnabled ? (
+                                <button
+                                  onClick={() => setKdeBatch(b.id)}
+                                  className="btn btn-primary"
+                                  title="Gửi batch sang KDE Core: chọn hãng rẻ nhất, mua label, tải PDF 4×6 đã sắp"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">local_shipping</span>
+                                  Mua label (KDE Core)
+                                </button>
+                              ) : null}
                               <button
                                 onClick={() => exportBatch(b)}
                                 disabled={exporting === b.id}
@@ -365,6 +382,8 @@ export default function BatchesPage() {
           </div>
         )}
       </div>
+
+      {kdeBatch && <KdeLabelsModal batchId={kdeBatch} onClose={() => setKdeBatch(null)} onChanged={load} />}
 
       {/* Modal xác nhận xóa batch + nhập lý do */}
       {deleteTarget && (
