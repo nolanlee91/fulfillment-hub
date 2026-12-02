@@ -22,6 +22,13 @@ export const ITEM_SPLIT: Record<string, ItemSplitColumn[]> = {
     { header: "retinol serum", variantId: "baku_serum" },
     { header: "retinol cream", variantId: "baku_cream" },
   ],
+  // Thuốc nhuộm tóc TuanLX (tab "Dầu Gội"): 3 màu trong cùng 1 kiện. Product gốc
+  // `daugoituan` chỉ để chọn hộp + tính cân; tồn kho đếm riêng từng màu.
+  daugoituan: [
+    { header: "natural black", variantId: "blacktuan" },
+    { header: "dark brown", variantId: "dbrowntuan" },
+    { header: "chestnut brown", variantId: "chestnuttuan" },
+  ],
 };
 
 // Product mà ô số lượng ghi kiểu "N <mô tả combo>" thay vì số thuần — vd THC bán
